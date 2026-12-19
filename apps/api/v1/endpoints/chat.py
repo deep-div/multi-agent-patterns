@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 from packages.core.logger import logger
 from packages.agents.hierarchical.agent_framework.workflow import stream as agent_framework_hierarchical_stream
 from packages.agents.hierarchical.langgraph.workflow import stream as langgraph_hierarchical_stream
+from packages.agents.sequential.langgraph.workflow import stream as langgraph_sequential_stream
 from packages.agents.supervisor.agent_framework.workflow import stream as agent_framework_supervisor_stream
 from packages.agents.supervisor.autogen.workflow import stream as autogen_supervisor_stream
 from packages.agents.supervisor.crewai.workflow import stream as crewai_supervisor_stream
@@ -27,6 +28,7 @@ STREAMERS = {
         "supervisor": langgraph_supervisor_stream,
         "swarm": langgraph_swarm_stream,
         "hierarchical": langgraph_hierarchical_stream,
+        "sequential": langgraph_sequential_stream,
     },
     "autogen": {
         "supervisor": autogen_supervisor_stream,
@@ -51,7 +53,7 @@ async def stream_chat(
     query: str = Form(...),
     conversation_id: str = Form(...),
     framework: Literal["langgraph", "autogen", "crewai", "agent_framework", "google_adk"] = Form("langgraph"),
-    pattern: Literal["supervisor", "swarm", "hierarchical"] = Form("supervisor"),
+    pattern: Literal["supervisor", "swarm", "hierarchical", "sequential"] = Form("supervisor"),
 ):
     """Stream the selected framework/pattern's reply as Server-Sent Events."""
     patterns = STREAMERS.get(framework)

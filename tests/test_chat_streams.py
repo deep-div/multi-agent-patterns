@@ -28,6 +28,7 @@ CHAT_VARIANTS = [
     ("agent_framework", "supervisor"),
     ("agent_framework", "swarm"),
     ("agent_framework", "hierarchical"),
+    ("agent_framework", "sequential"),
     ("google_adk", "supervisor"),
 ]
 

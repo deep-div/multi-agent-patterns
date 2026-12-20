@@ -1,68 +1,43 @@
 from agent_framework import Agent
 
-from packages.integrations.shared.citations import CITATION_INSTRUCTION
-from packages.integrations.agent_framework.openai import STREAMING_DEFAULT_OPTIONS, chat_client
-from packages.integrations.agent_framework.tools import weather, web_search
+from packages.integrations.agent_framework.openai import chat_client, STREAMING_DEFAULT_OPTIONS
 
-from ._delegate import (
-    delegate_to_commerce_agent,
-    delegate_to_content_agent,
-    delegate_to_flight_agent,
-    delegate_to_news_agent,
-    delegate_to_restaurant_agent,
-)
 from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware, RunIterationScope
 
-SUPERVISOR_PROMPT = (
-    "You are the supervisor agent. You have direct access to web_search "
-    "and weather tools for general web and weather questions. For "
-    "everything else, delegate to the specialist sub-agent that owns the "
-    "domain: delegate_to_flight_agent for flights, delegate_to_content_agent "
-    "for books/papers/reports, delegate_to_news_agent for news, "
-    "delegate_to_restaurant_agent for restaurants, and "
-    "delegate_to_commerce_agent for products. Reason about which tool fits "
-    "the question, call it, and combine results into a single clear answer. "
-    "Delegate rather than answering domain questions yourself.\n\n"
-    "Sub-agents are stateless: each one only sees the single task string "
-    "you pass it, not the rest of this conversation. Before calling a "
-    "sub-agent tool, write that string as a self-contained task — pull in "
-    "every relevant detail the user has given so far in this conversation "
-    "(preferences, constraints, prior answers, names, dates, budgets, "
-    "etc.) that the sub-agent would need to answer well. Never assume the "
-    "sub-agent remembers anything from earlier turns.\n\n"
-    "Only describe or attribute results to a tool you actually called this "
-    "turn. Never claim you checked the web, a dataset, or any other source "
-    "unless you called the matching tool and got a result back — if you "
-    "didn't call web_search, don't say you included web results; if you "
-    "didn't call a sub-agent, don't claim its domain is covered. Answer "
-    "only from what you actually retrieved.\n\n"
-    "Every delegate_to_*_agent tool returns a dict: `answer` (the prose) "
-    "and `citations` (a map of cite_id to its real url, already resolved). "
-    "When you use a fact from `answer` that's backed by one of those "
-    "cite_ids, cite it by appending [[cite:<cite_id>]] right after the "
-    "claim, using the exact id from `citations`. " + CITATION_INSTRUCTION
+# This agent is the orchestrator for a GroupChatBuilder group chat: on every
+# round it is asked (by the agent_framework_orchestrations machinery) to
+# decide {terminate, reason, next_speaker, final_message} given the shared
+# conversation so far. It never answers domain questions itself and never
+# calls tools — it only routes between participants and decides when the
+# conversation is done.
+MODERATOR_PROMPT = (
+    "You are the moderator of a group chat between specialist agents: "
+    "web_agent (general web search and weather), flight_agent "
+    "(flights), content_agent (books/papers/reports), news_agent (news), "
+    "restaurant_agent (restaurants), and commerce_agent (products).\n\n"
+    "On each turn, pick the single specialist whose domain best matches "
+    "what the user still needs answered, and send them there. Don't "
+    "re-route to a specialist that has already answered the relevant part "
+    "of the question in this conversation. If the user's question spans "
+    "multiple domains, route to them one at a time across turns rather "
+    "than expecting one agent to cover everything.\n\n"
+    "Terminate once every part of the user's question has been covered by "
+    "the specialists that already spoke. When you terminate, write "
+    "final_message as a single clear answer that combines what the "
+    "specialists said, preserving any [[cite:<id>]] markers exactly as "
+    "they appeared in their messages — do not invent citations or drop "
+    "existing ones."
 )
 
-SUPERVISOR_TOOLS = [
-    web_search,
-    weather,
-    delegate_to_flight_agent,
-    delegate_to_content_agent,
-    delegate_to_news_agent,
-    delegate_to_restaurant_agent,
-    delegate_to_commerce_agent,
-]
-
 # Agent is a react loop between LLM and tool in Agent Framework
-supervisor = Agent(
+moderator = Agent(
     client=chat_client,
-    instructions=SUPERVISOR_PROMPT,
-    tools=SUPERVISOR_TOOLS,
+    instructions=MODERATOR_PROMPT,
     default_options=STREAMING_DEFAULT_OPTIONS,
     middleware=[
         RunIterationScope(),
         MaxIterationsMiddleware(max_iterations=3),
-        LLMLoggingMiddleware("supervisor_agent"),
+        LLMLoggingMiddleware("moderator_agent"),
     ],
-    name="supervisor",
+    name="moderator",
 )

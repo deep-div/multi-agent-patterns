@@ -3,23 +3,8 @@ import json
 from typing import Any
 
 from agent_framework import AgentMiddleware, ChatMiddleware
-from pydantic import BaseModel, Field
 
 from packages.core.logger import logger
-
-
-class SubAgentAnswer(BaseModel):
-    """Structured output every sub-agent returns instead of free-form text."""
-
-    answer: str = Field(description="The prose answer to the delegated question.")
-    cite_ids: list[str] = Field(
-        default_factory=list,
-        description=(
-            "The cite_id values (from tool results you used) that back claims "
-            "in answer. Only include ids that actually appeared in a tool "
-            "result's cite_id field this turn."
-        ),
-    )
 
 
 class LLMLoggingMiddleware(ChatMiddleware):

@@ -7,7 +7,7 @@ An interactive multi-agent chat application for exploring and comparing agent or
 - **Streaming:** Real-time responses, reasoning, and tool activity via SSE.
 - **Specialized Agents:** Travel, commerce, news, search, and more.
 - **Conversation State:** Persistent workflow state across messages.
-- **RAG & Ingestion:** Indexing datasets for retrieval and search.
+- **Ingestion:** Indexing datasets for retrieval and search.
 - **Observability:** Agent execution, tool calls, and iteration tracking.
 - **Interactive UI:** React/Vite chat interface with Markdown, thinking blocks, and light/dark themes.
 

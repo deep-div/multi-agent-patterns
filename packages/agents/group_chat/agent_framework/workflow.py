@@ -80,12 +80,24 @@ def _build_group_chat():
 
 def _final_message(outputs: list[Any]) -> Message:
     """The moderator is the only designated output of the group chat (specialist
-    turns stay internal), and it yields exactly one AgentResponse when it
+    turns stay internal), and it yields exactly one completion when it
     terminates — this is the moderator's own final_message, already
-    synthesized from whatever the specialists said this run."""
+    synthesized from whatever the specialists said this run.
+
+    The orchestrator's _yield_completion picks the shape based on whether the
+    *workflow* run is streaming, not whether the moderator's own call was:
+    AgentResponse for workflow.run(..., stream=False), AgentResponseUpdate
+    (one full chunk, not token deltas) for workflow.run(..., stream=True) —
+    so both must be handled or every streaming call raises here."""
     for output in reversed(outputs):
         if isinstance(output, AgentResponse) and output.messages:
             return output.messages[-1]
+        if isinstance(output, AgentResponseUpdate) and output.contents:
+            return Message(
+                role=output.role or "assistant",
+                contents=list(output.contents),
+                author_name=output.author_name,
+            )
     raise RuntimeError("Group chat completed without the moderator yielding a final message.")
 
 

@@ -12,9 +12,8 @@ An interactive multi-agent chat application for exploring and comparing agent or
 - **Interactive UI:** React/Vite chat interface with Markdown, thinking blocks, and light/dark themes.
 
 **Demo**
+
 https://github.com/user-attachments/assets/d4d9c860-e420-4e62-92b5-a26115f03656
-
-
 
 **New Chat**
 
